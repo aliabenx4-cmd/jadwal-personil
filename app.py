@@ -639,6 +639,15 @@ elif active_module == "📊 Lintasan & Pos Control (2025-2026)":
                     for d in days
                 ])
                 ed_pos = st.data_editor(df_pos, hide_index=True, use_container_width=True, height=450, disabled=["TGL", "HARI", "TOTAL_HARIAN"])
+                                # JUMLAH DI BAWAH TABEL POS CONTROL - otomatis ngitung
+                total_pos = {"TGL": "JUMLAH", "HARI": ""}
+                for c in df_pos.columns:
+                    if c not in ["TGL", "HARI"]:
+                        try:
+                            total_pos[c] = int(ed_pos[c].sum())
+                        except Exception:
+                            total_pos[c] = 0
+                st.dataframe(pd.DataFrame([total_pos]), hide_index=True, use_container_width=True)
                 if st.button("💾 Simpan Edit Pos Control", key="save_pos_btn", type="primary"):
                     for idx, r in ed_pos.iterrows():
                         days[idx]["sc_ckr"] = [int(r["SC_TJ"]), int(r["SC_101"]), int(r["SC_62"])]
