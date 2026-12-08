@@ -7,7 +7,6 @@ import pandas as pd
 import streamlit as st
 import plotly.graph_objects as go
 
-
 # ==============================================================================
 # KONFIGURASI HALAMAN & GAYA TAMPILAN
 # ==============================================================================
@@ -57,7 +56,6 @@ DS_METRIC_META = {
     "BIS_OPS": {"label": "Bis Operasi (BO)", "unit": "Unit", "is_rp": False},
 }
 
-
 # ==============================================================================
 # FUNGSI PENYIMPANAN & UTILITAS DATA
 # ==============================================================================
@@ -74,7 +72,6 @@ def load_default_data():
         "dataSystem": {"sheets": {}, "years": [2025, 2026], "months": MONTH_NAMES}
     }
 
-
 def load_app_state():
     if os.path.exists(STATE_DATA_FILE):
         try:
@@ -84,15 +81,12 @@ def load_app_state():
             pass
     return load_default_data()
 
-
 def save_app_state(data):
     with open(STATE_DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
-
 if "app_data" not in st.session_state:
     st.session_state.app_data = load_app_state()
-
 
 def fmt_num(n):
     try:
@@ -100,44 +94,24 @@ def fmt_num(n):
     except Exception:
         return "0"
 
-
 def fmt_rp(n):
     return f"Rp {fmt_num(n)}"
 
-
-def parse_tanggal_mulai(tgl_str):
-    if not tgl_str:
-        return None
-    s = str(tgl_str).strip()
-    if not s or s in {"-", "NONE", "NULL", "NAN"}:
-        return None
-
-    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d", "%d.%m.%Y"):
-        try:
-            return datetime.strptime(s, fmt).date()
-        except ValueError:
-            continue
-
-    parsed = pd.to_datetime(s, dayfirst=True, errors="coerce")
-    if pd.notna(parsed):
-        return parsed.date()
-    return None
-
-
 def hitung_lama_hari(tgl_mulai_str):
-    dt_mulai = parse_tanggal_mulai(tgl_mulai_str)
-    if dt_mulai is None:
+    if not tgl_mulai_str:
         return "-"
-    today = date.today()
-    diff = (today - dt_mulai).days + 1
-    return f"{max(1, diff)} Hari"
-
+    try:
+        dt_mulai = datetime.strptime(str(tgl_mulai_str).strip(), "%Y-%m-%d").date()
+        today = date.today()
+        diff = (today - dt_mulai).days + 1
+        return f"{max(1, diff)} Hari"
+    except Exception:
+        return "-"
 
 def ds_num_val(v):
     if isinstance(v, (int, float)) and not pd.isna(v):
         return float(v)
     return 0.0
-
 
 # ==============================================================================
 # HEADER UTAMA
@@ -154,7 +128,7 @@ col_nav, col_reset = st.columns([8, 2])
 with col_nav:
     active_module = st.radio(
         "Pilih Modul Operasional:",
-        ["👥 Data Kerja Personil", "📊 Lintasan & Pos Control (2025-2026)", "💼 DATA SYSTEM", "DATA HARIAN"],
+        ["👥 Data Kerja Personil", "📊 Lintasan & Pos Control (2025-2026)", "💼 DATA SYSTEM"],
         horizontal=True,
         label_visibility="collapsed"
     )
@@ -213,7 +187,7 @@ if active_module == "👥 Data Kerja Personil":
                             "noInduk": in_nik.strip().upper(),
                             "nama": in_nama.strip().upper(),
                             "status": "OFF",
-                            "tglMulai": date.today().isoformat(),
+                            "tglMulai": "",
                             "body": in_body,
                             "rute": in_rute,
                             "ket": ""
@@ -280,8 +254,6 @@ if active_module == "👥 Data Kerja Personil":
                             if st_val not in ["ON", "OFF", "LIBUR", "SAKIT", "IZIN"]:
                                 st_val = "OFF"
                             tgl_m = str(r.get("TGL MULAI", "")).strip()
-                            parsed_tgl = parse_tanggal_mulai(tgl_m)
-                            tgl_norm = parsed_tgl.isoformat() if parsed_tgl else ""
                             body_v = str(r.get("NO BODY", r.get("BODY", ""))).strip().upper()
                             rute_v = str(r.get("RUTE", "")).strip().upper()
                             ket_v = str(r.get("KETERANGAN", r.get("KET", ""))).strip()
@@ -293,7 +265,7 @@ if active_module == "👥 Data Kerja Personil":
                             rec_obj = {
                                 "id": f"{'K' if 'KONDEKTUR' in bag else 'P'}-{int(datetime.now().timestamp()*1000)}-{idx}",
                                 "noInduk": nik, "nama": nama, "status": st_val,
-                                "tglMulai": tgl_norm, "body": body_v, "rute": rute_v, "ket": ket_v
+                                "tglMulai": tgl_m, "body": body_v, "rute": rute_v, "ket": ket_v
                             }
                             if "REPLACE" in csv_mode.upper():
                                 (new_cnd if "KONDEKTUR" in bag else new_drv).append(rec_obj)
@@ -303,7 +275,7 @@ if active_module == "👥 Data Kerja Personil":
                                 if found:
                                     found.update({
                                         "nama": nama, "status": st_val,
-                                        "tglMulai": tgl_norm or found.get("tglMulai", ""),
+                                        "tglMulai": tgl_m or found.get("tglMulai", ""),
                                         "body": body_v or found.get("body", ""),
                                         "rute": rute_v or found.get("rute", ""),
                                         "ket": ket_v if ket_v else found.get("ket", "")
@@ -416,7 +388,7 @@ if active_module == "👥 Data Kerja Personil":
                 "NO INDUK": st.column_config.TextColumn("NO INDUK", disabled=True, width="small"),
                 "NAMA": st.column_config.TextColumn("NAMA", width="medium"),
                 "STATUS": st.column_config.SelectboxColumn("STATUS", options=["ON", "OFF", "LIBUR", "SAKIT", "IZIN"], required=True, width="small"),
-                "TGL MULAI": st.column_config.TextColumn("TGL MULAI (YYYY-MM-DD / DD/MM/YYYY)", width="small"),
+                "TGL MULAI": st.column_config.TextColumn("TGL MULAI (YYYY-MM-DD)", width="small"),
                 "DURASI": st.column_config.TextColumn("DURASI", disabled=True, width="small"),
                 "NO BODY": st.column_config.SelectboxColumn("NO BODY", options=body_opts, width="small"),
                 "RUTE": st.column_config.SelectboxColumn("RUTE", options=rute_opts, width="medium"),
@@ -435,15 +407,9 @@ if active_module == "👥 Data Kerja Personil":
                 elif pid in id_map:
                     old_st = id_map[pid].get("status")
                     new_st = row["STATUS"]
-                    raw_tgl = str(row["TGL MULAI"] or "").strip()
-                    parsed_tgl = parse_tanggal_mulai(raw_tgl)
-                    if parsed_tgl:
-                        tgl_m = parsed_tgl.isoformat()
-                    elif old_st != new_st and not raw_tgl:
+                    tgl_m = str(row["TGL MULAI"] or "").strip()
+                    if old_st != new_st and not tgl_m:
                         tgl_m = date.today().isoformat()
-                    else:
-                        tgl_m = raw_tgl
-
                     id_map[pid]["nama"] = str(row["NAMA"] or "").strip().upper()
                     id_map[pid]["status"] = new_st
                     id_map[pid]["tglMulai"] = tgl_m
@@ -889,4 +855,36 @@ elif active_module == "💼 DATA SYSTEM":
         st.dataframe(pd.DataFrame([sum_row, avg_row]), hide_index=True, use_container_width=True)
 
         if st.button("💾 Simpan Perubahan DATA SYSTEM", type="primary"):
-            for y in ds_years
+            for y in ds_years:
+                ys = str(y)
+                sheet_obj["metrics"][sel_metric][ys] = [int(v) for v in ed_ds_yr[ys].tolist()]
+                if sel_sheet in ["CIKARANG", "CIAKAR", "WADO"]:
+                    for m_i in range(12):
+                        recalc_ds_aggregates(ys, m_i)
+            save_app_state(data)
+            st.success("Perubahan DATA SYSTEM berhasil disimpan!")
+            st.rerun()
+
+    else:
+        # DETAIL BULANAN PER RUTE
+        m_name = MONTH_NAMES[sel_ds_month]
+        st.subheader(f"Detail Perbandingan Rute — {m_name} {yr_str}")
+        detail_rows = []
+        for rk, r_lbl in sheet_labels.items():
+            s_o = sheets[rk]
+            p_v = ds_num_val(s_o["metrics"]["PENDAPATAN"].get(yr_str, [0]*12)[sel_ds_month])
+            p_prev = ds_num_val(s_o["metrics"]["PENDAPATAN"].get(prev_yr_str, [0]*12)[sel_ds_month])
+            k_v = ds_num_val(s_o["metrics"]["KARCIS"].get(yr_str, [0]*12)[sel_ds_month])
+            r_v = ds_num_val(s_o["metrics"]["RITASE"].get(yr_str, [0]*12)[sel_ds_month])
+            b_v = ds_num_val(s_o["metrics"]["BIS_OPS"].get(yr_str, [0]*12)[sel_ds_month])
+            detail_rows.append({
+                "RUTE / POOL": r_lbl,
+                "PENDAPATAN": fmt_rp(p_v),
+                "YoY (%)": f"{((p_v - p_prev)/p_prev)*100:+.1f}%" if p_prev > 0 else "-",
+                "KARCIS (PNP)": fmt_num(k_v),
+                "RITASE (RIT)": fmt_num(r_v),
+                "BIS OPS (BO)": fmt_num(b_v),
+                "RATA2 / RIT": fmt_rp(round(p_v / r_v)) if r_v > 0 else "Rp 0",
+                "PNP / RIT": f"{k_v / r_v:.1f}" if r_v > 0 else "0.0"
+            })
+        st.dataframe(pd.DataFrame(detail_rows), hide_index=True, use_container_width=True)
