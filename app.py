@@ -128,7 +128,7 @@ col_nav, col_reset = st.columns([8, 2])
 with col_nav:
     active_module = st.radio(
         "Pilih Modul Operasional:",
-        ["👥 Data Kerja Personil", "📊 Lintasan & Pos Control (2025-2026)", "💼 DATA SYSTEM"], "DATA HARIAN,
+        ["👥 Data Kerja Personil", "📊 Lintasan & Pos Control (2025-2026)", "💼 DATA SYSTEM", "DATA HARIAN"],
         horizontal=True,
         label_visibility="collapsed"
     )
