@@ -7,6 +7,24 @@ import pandas as pd
 import streamlit as st
 import plotly.graph_objects as go
 
+def hitung_lama_hari(tgl_mulai):
+    if not tgl_mulai:
+        return "-"
+    try:
+        t = str(tgl_mulai).strip()
+        tgl = pd.to_datetime(t, format='%d/%m/%Y', errors='coerce')
+        if pd.isna(tgl):
+            tgl = pd.to_datetime(t, errors='coerce')
+        if pd.isna(tgl):
+            return "-"
+        hari_ini = pd.Timestamp.now().normalize()
+        selisih = (hari_ini - tgl.normalize()).days + 1
+        if selisih < 1:
+            selisih = 1
+        return f"{selisih} hari"
+    except:
+        return "-"
+
 # ==============================================================================
 # KONFIGURASI HALAMAN & GAYA TAMPILAN
 # ==============================================================================
@@ -389,7 +407,7 @@ if active_module == "👥 Data Kerja Personil":
                 "NAMA": st.column_config.TextColumn("NAMA", width="medium"),
                 "STATUS": st.column_config.SelectboxColumn("STATUS", options=["ON", "OFF", "LIBUR", "SAKIT", "IZIN"], required=True, width="small"),
                 "TGL MULAI": st.column_config.TextColumn("TGL MULAI (YYYY-MM-DD)", width="small"),
-                "DURASI": st.column_config.TextColumn("DURASI", disabled=True, width="small"),
+                "DURASI": st.column_config.TextColumn("DURASI", disabled=False, width="small"),
                 "NO BODY": st.column_config.SelectboxColumn("NO BODY", options=body_opts, width="small"),
                 "RUTE": st.column_config.SelectboxColumn("RUTE", options=rute_opts, width="medium"),
                 "KETERANGAN": st.column_config.TextColumn("KETERANGAN", width="medium"),
