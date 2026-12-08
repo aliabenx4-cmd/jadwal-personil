@@ -100,13 +100,24 @@ def fmt_rp(n):
 def hitung_lama_hari(tgl_mulai_str):
     if not tgl_mulai_str:
         return "-"
-    try:
-        dt_mulai = datetime.strptime(str(tgl_mulai_str).strip(), "%Y-%m-%d").date()
-        today = date.today()
-        diff = (today - dt_mulai).days + 1
-        return f"{max(1, diff)} Hari"
-    except Exception:
-        return "-"
+    t = str(tgl_mulai_str).strip()
+    dt_mulai = None
+    for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%Y/%m/%d"):
+        try:
+            dt_mulai = datetime.strptime(t, fmt).date()
+            break
+        except Exception:
+            continue
+    if dt_mulai is None:
+        try:
+            dt_mulai = pd.to_datetime(t, errors="coerce").date()
+            if pd.isna(dt_mulai):
+                return "-"
+        except Exception:
+            return "-"
+    today = date.today()
+    diff = (today - dt_mulai).days + 1
+    return f"{max(1, diff)} Hari"
 
 def ds_num_val(v):
     if isinstance(v, (int, float)) and not pd.isna(v):
